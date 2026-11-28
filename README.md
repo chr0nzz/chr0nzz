@@ -9,20 +9,14 @@
   <a href="https://ko-fi.com/chr0nzz"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/btn-kofi-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/btn-kofi-light.svg" /><img src="./profile/btn-kofi-dark.svg" alt="Ko-fi" /></picture></a>
 </p>
 
-<table>
-  <tr>
-    <td><a href="https://github.com/chr0nzz/traefik-manager"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-traefik-manager-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-traefik-manager-light.svg" /><img src="./profile/app-traefik-manager-dark.svg" alt="Traefik Manager: The self-hosted UI for Traefik." /></picture></a></td>
-    <td><a href="https://github.com/chr0nzz/traefik-manager-mobile"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-traefik-manager-mobile-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-traefik-manager-mobile-light.svg" /><img src="./profile/app-traefik-manager-mobile-dark.svg" alt="TM Mobile: Traefik Manager, native on your phone." /></picture></a></td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/chr0nzz/gatekeeper"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-gatekeeper-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-gatekeeper-light.svg" /><img src="./profile/app-gatekeeper-dark.svg" alt="GateKeeper: One sign-in for everything you self-host." /></picture></a></td>
-    <td><a href="https://github.com/chr0nzz/omarchy-omafile"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-omarchy-omafile-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-omarchy-omafile-light.svg" /><img src="./profile/app-omarchy-omafile-dark.svg" alt="Omafile: A file manager for the Omarchy shell." /></picture></a></td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/chr0nzz/omarchy-pigeon"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-omarchy-pigeon-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-omarchy-pigeon-light.svg" /><img src="./profile/app-omarchy-pigeon-dark.svg" alt="Pigeon: Your ntfy inbox, right in the bar." /></picture></a></td>
-    <td><a href="https://github.com/chr0nzz/tm-cli"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-tm-cli-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-tm-cli-light.svg" /><img src="./profile/app-tm-cli-dark.svg" alt="tm-cli: Traefik and Traefik Manager in one command." /></picture></a></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="https://github.com/chr0nzz/traefik-manager"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-traefik-manager-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-traefik-manager-light.svg" /><img src="./profile/app-traefik-manager-dark.svg" alt="Traefik Manager: The self-hosted UI for Traefik." /></picture></a>
+  <a href="https://github.com/chr0nzz/traefik-manager-mobile"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-traefik-manager-mobile-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-traefik-manager-mobile-light.svg" /><img src="./profile/app-traefik-manager-mobile-dark.svg" alt="TM Mobile: Traefik Manager, native on your phone." /></picture></a>
+  <a href="https://github.com/chr0nzz/gatekeeper"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-gatekeeper-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-gatekeeper-light.svg" /><img src="./profile/app-gatekeeper-dark.svg" alt="GateKeeper: One sign-in for everything you self-host." /></picture></a>
+  <a href="https://github.com/chr0nzz/omarchy-omafile"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-omarchy-omafile-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-omarchy-omafile-light.svg" /><img src="./profile/app-omarchy-omafile-dark.svg" alt="Omafile: A file manager for the Omarchy shell." /></picture></a>
+  <a href="https://github.com/chr0nzz/omarchy-pigeon"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-omarchy-pigeon-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-omarchy-pigeon-light.svg" /><img src="./profile/app-omarchy-pigeon-dark.svg" alt="Pigeon: Your ntfy inbox, right in the bar." /></picture></a>
+  <a href="https://github.com/chr0nzz/tm-cli"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-tm-cli-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-tm-cli-light.svg" /><img src="./profile/app-tm-cli-dark.svg" alt="tm-cli: Traefik and Traefik Manager in one command." /></picture></a>
+</p>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/stars-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/stars-light.svg" /><img src="./profile/stars-dark.svg" alt="Traefik Manager star history" /></picture>
 
