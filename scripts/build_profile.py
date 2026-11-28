@@ -1,38 +1,81 @@
 import base64
 import bisect
-import itertools
+import functools
 import json
 import os
 import re
 import sys
-import unicodedata
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE = ROOT / 'profile'
+ASSETS = Path(__file__).resolve().parent / 'assets'
 FONT_PATH = PROFILE / 'fonts' / 'jetbrains-mono-latin.woff2'
 LOGIN = os.environ.get('GITHUB_REPOSITORY_OWNER', 'chr0nzz')
-PINS = ['traefik-manager', 'traefik-manager-mobile', 'gatekeeper', 'tm-cli']
-TAGLINE = '// self-hosted. open source. no nonsense.'
-ABOUT_TITLE = 'Developer & self-hosting enthusiast'
-ABOUT = [
-    'I build and maintain open-source tools for the self-hosted homelab community, along with the companion mobile apps that bring those services to your fingertips.',
-    'I am passionate about creating seamless, highly functional software with a strong focus on clean, dark-themed, glassmorphism-inspired interfaces that make managing server environments intuitive.',
-]
+HEADLINE = ['I build apps.', 'All kinds.']
+ABOUT = 'Native iOS and Android apps, self-hosted tools, desktop plugins and web apps. Most start as something I wanted and could not find.'
+VALUES = ['Simple', 'Private by default', 'No bloat']
 BUTTONS = [
     ('btn-xyzlab', 'xyzlab.dev', True),
-    ('btn-kofi', 'ko-fi', False),
-    ('btn-play', 'google play', False),
+    ('btn-appstore', 'App Store', False),
+    ('btn-play', 'Google Play', False),
+    ('btn-kofi', 'Ko-fi', False),
 ]
-STACK = [
-    ('stack', ['go', 'typescript', 'python', 'astro', 'kotlin']),
-    ('infra', ['docker', 'traefik', 'cloudflare', 'tailscale', 'linux']),
+APPS = [
+    {'repo': 'traefik-manager', 'name': 'Traefik Manager', 'platform': 'Web · Docker', 'tagline': 'The self-hosted UI for Traefik.', 'color': '#24a1de', 'icon': 'icon-tm.webp', 'decor': 'grid', 'shot': ('tm-web.webp', 212, 70, 300, 168.8, 10)},
+    {'repo': 'traefik-manager-mobile', 'name': 'TM Mobile', 'platform': 'iOS · Android', 'tagline': 'Traefik Manager, native on your phone.', 'color': '#a371f7', 'icon': 'icon-tm-mobile.webp', 'decor': 'circles', 'shot': ('tm-phone.webp', 250, 34, 122, 264.9, 20)},
+    {'repo': 'gatekeeper', 'name': 'GateKeeper', 'platform': 'Web · Docker', 'tagline': 'One sign-in for everything you self-host.', 'color': '#818cf8', 'icon': 'icon-gatekeeper.svg', 'decor': 'rings', 'shot': ('gatekeeper.webp', 212, 66, 300, 187.5, 10)},
+    {'repo': 'omarchy-omafile', 'name': 'Omafile', 'platform': 'Omarchy', 'tagline': 'A file manager for the Omarchy shell.', 'color': '#7aa2f7', 'icon': 'icon-omafile.webp', 'decor': 'tiles', 'shot': ('omafile.webp', 212, 66, 290, 190.2, 10)},
+    {'repo': 'omarchy-pigeon', 'name': 'Pigeon', 'platform': 'Omarchy', 'tagline': 'Your ntfy inbox, right in the bar.', 'color': '#f7768e', 'icon': 'icon-pigeon.webp', 'icon_size': 30, 'decor': 'waves', 'shot': ('pigeon.webp', 228, 34, 170, 201.3, 10)},
+    {'repo': 'tm-cli', 'name': 'tm-cli', 'platform': 'Linux', 'tagline': 'Traefik and Traefik Manager in one command.', 'color': '#22c55e', 'icon': None, 'decor': 'dots', 'steps': ['Traefik', 'Traefik Manager']},
 ]
+TOOLS = ['SwiftUI', 'Jetpack Compose', 'Astro', 'Qt Quick', 'Docker', 'Traefik', 'Cloudflare', 'Tailscale', 'Linux']
 RELEASE_COUNT = 5
 LANG_COUNT = 6
-STAR_HISTORY = ['traefik-manager']
+STAR_REPO = 'traefik-manager'
+STAR_NAME = 'Traefik Manager'
+STAR_COLORS = ['#24a1de', '#a371f7', '#f0883e']
+WAVE_COLORS = ['#22c55e', '#2dd4bf', '#24a1de']
+GREEN = '#22c55e'
+
+PALETTE = {
+    'dark': {
+        'bg': '#0a0b0d',
+        'card': '#14171b',
+        'ink': '#eef0f2',
+        'muted': '#9aa3ad',
+        'line': '#23272c',
+        'accent': '#22c55e',
+        'accent_ink': '#04140b',
+        'dot': '#ffffff14',
+        'frame': '#1b1f24',
+        'glow': 0.42,
+        'tile_tint': 0.07,
+        'tile_glow': 0.38,
+    },
+    'light': {
+        'bg': '#f7f9fa',
+        'card': '#ffffff',
+        'ink': '#0a0b0d',
+        'muted': '#5b6570',
+        'line': '#dde2e7',
+        'accent': '#15803d',
+        'accent_ink': '#ffffff',
+        'dot': '#0a0b0d18',
+        'frame': '#14171b',
+        'glow': 0.34,
+        'tile_tint': 0.08,
+        'tile_glow': 0.3,
+    },
+}
+FONTS = {
+    'sg': ('SG', 700, 'space-grotesk-700.woff2'),
+    'in': ('IN', 400, 'inter-400.woff2'),
+    'ib': ('IN', 600, 'inter-600.woff2'),
+}
+WIDTHS = json.loads((ASSETS / 'fonts' / 'widths.json').read_text())
 
 THEMES = {
     'dark': {
@@ -107,7 +150,7 @@ query($login: String!, $cursor: String) {
         url
         stargazerCount
         isArchived
-        primaryLanguage { name color }
+        releases { totalCount }
         latestRelease { tagName publishedAt url isPrerelease }
         languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
           edges { size node { name color } }
@@ -216,31 +259,6 @@ def fmt(n):
     return f'{n:,}'
 
 
-def units(text):
-    total = 0
-    for ch in str(text):
-        if unicodedata.east_asian_width(ch) in 'WF' or ord(ch) >= 0x1F000:
-            total += 2
-        else:
-            total += 1
-    return total
-
-
-def mono_w(text, size):
-    return units(text) * size * 0.6
-
-
-def elide(text, max_units):
-    if units(text) <= max_units:
-        return text
-    out = ''
-    for ch in text:
-        if units(out + ch) > max_units - 1:
-            break
-        out += ch
-    return out.rstrip() + '…'
-
-
 def rel_time(iso, now):
     then = datetime.fromisoformat(iso.replace('Z', '+00:00'))
     days = (now - then).days
@@ -268,39 +286,6 @@ def uptime(iso, now):
     return f'{rem}m'
 
 
-def wrap(text, limit, max_lines):
-    words = []
-    for w in str(text).split():
-        while units(w) > limit:
-            head = ''
-            for ch in w:
-                if units(head + ch) > limit:
-                    break
-                head += ch
-            words.append(head)
-            w = w[len(head):]
-        if w:
-            words.append(w)
-    lines, cur = [], ''
-    for w in words:
-        cand = f'{cur} {w}'.strip()
-        if units(cand) <= limit:
-            cur = cand
-        else:
-            if cur:
-                lines.append(cur)
-            cur = w
-        if len(lines) == max_lines:
-            break
-    if len(lines) < max_lines and cur:
-        lines.append(cur)
-    if words and ' '.join(lines) != ' '.join(words):
-        lines[-1] = elide(lines[-1], limit - 1)
-        if not lines[-1].endswith('…'):
-            lines[-1] += '…'
-    return lines
-
-
 def hex_rgb(color):
     c = (color or '#7d8590').lstrip('#')
     if len(c) == 3:
@@ -308,29 +293,517 @@ def hex_rgb(color):
     return tuple(int(c[i : i + 2], 16) for i in (0, 2, 4))
 
 
-def color_dist(a, b):
-    r1, g1, b1 = hex_rgb(a)
-    r2, g2, b2 = hex_rgb(b)
-    rm = (r1 + r2) / 2
-    dr, dg, db = r1 - r2, g1 - g2, b1 - b2
-    return ((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db) ** 0.5
+def mix(a, c, p):
+    return '#%02x%02x%02x' % tuple(round(i * p + j * (1 - p)) for i, j in zip(hex_rgb(a), hex_rgb(c)))
 
 
-def arrange_langs(langs):
-    if len(langs) < 3:
-        return langs
-    best, best_key = langs, None
-    for perm in itertools.permutations(range(len(langs))):
-        min_d = min(
-            color_dist(langs[perm[i]][1], langs[perm[i + 1]][1])
-            for i in range(len(perm) - 1)
+def shade(color, theme):
+    return color if theme == 'dark' else mix(color, '#000000', 0.68)
+
+
+def text_w(font, text, size):
+    table = WIDTHS[font]
+    return sum(table.get(ch, 0.65) for ch in str(text)) * size
+
+
+def wrap_px(font, text, size, limit, max_lines):
+    lines, cur = [], ''
+    for word in text.split():
+        cand = f'{cur} {word}'.strip()
+        if cur and text_w(font, cand, size) > limit:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = cand
+    lines.append(cur)
+    return lines[:max_lines]
+
+
+def fit(font, text, size, limit):
+    if text_w(font, text, size) <= limit:
+        return text
+    while text and text_w(font, text + '…', size) > limit:
+        text = text[:-1]
+    return text + '…'
+
+
+def txt(x, y, text, font, size, fill, anchor='start', spacing=None):
+    family, weight, _ = FONTS[font]
+    ls = f' letter-spacing="{spacing}"' if spacing else ''
+    return (
+        f'<text x="{x:.1f}" y="{y:.1f}" font-family="{family},system-ui,sans-serif" font-weight="{weight}" '
+        f'font-size="{size}" fill="{fill}" text-anchor="{anchor}"{ls}>{esc(text)}</text>'
+    )
+
+
+@functools.lru_cache(maxsize=None)
+def asset_uri(name):
+    data = base64.b64encode((ASSETS / 'img' / name).read_bytes()).decode()
+    return f'data:image/webp;base64,{data}'
+
+
+@functools.lru_cache(maxsize=None)
+def face(key):
+    family, weight, name = FONTS[key]
+    data = base64.b64encode((ASSETS / 'fonts' / name).read_bytes()).decode()
+    return (
+        f'@font-face{{font-family:{family};font-weight:{weight};'
+        f"src:url(data:font/woff2;base64,{data}) format('woff2')}}"
+    )
+
+
+def svg_doc(w, h, label, body, css=''):
+    faces = ''
+    for key, (family, weight, _) in FONTS.items():
+        if f'font-family="{family},system-ui,sans-serif" font-weight="{weight}"' in body:
+            faces += face(key)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
+        f'viewBox="0 0 {w} {h}" role="img" aria-label="{esc(label)}"><style>{faces}{css}'
+        '@media (prefers-reduced-motion:reduce){*{animation:none!important}'
+        '.mv{display:none}.st{display:block!important}}'
+        f'</style>{body}</svg>'
+    )
+
+
+def panel(w, h, t, label, body, css='', bg=None, stroke=None):
+    return svg_doc(
+        w,
+        h,
+        label,
+        f'<clipPath id="c"><rect width="{w}" height="{h}" rx="22"/></clipPath>'
+        f'<g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="{bg or t["bg"]}"/>{body}</g>'
+        f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="21.5" fill="none" '
+        f'stroke="{stroke or t["line"]}"/>',
+        css,
+    )
+
+
+def dots(w, h, t):
+    return (
+        '<pattern id="d" width="26" height="26" patternUnits="userSpaceOnUse">'
+        f'<circle cx="2" cy="2" r="1" fill="{t["dot"]}"/></pattern>'
+        f'<rect width="{w}" height="{h}" fill="url(#d)"/>'
+    )
+
+
+def kicker(text, t):
+    return txt(32, 44, text.upper(), 'ib', 11, t['accent'], spacing=1.2)
+
+
+def chip(x, y, h, label, font, size, pad, t, color):
+    w = text_w(font, label, size) + pad
+    return (
+        f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{h}" rx="10" '
+        f'fill="{t["card"]}" stroke="{t["line"]}"/>'
+        + txt(x + w / 2, y + h / 2 + size * 0.36, label, font, size, color, 'middle')
+    ), w
+
+
+def image(name, x, y, w, h, extra=''):
+    return f'<image href="{asset_uri(name)}" x="{x}" y="{y}" width="{w}" height="{h}"{extra}/>'
+
+
+def morph(attr, a, b, c):
+    return (
+        f'<animate attributeName="{attr}" dur="15s" begin="0s" repeatCount="indefinite" calcMode="spline" '
+        'keyTimes="0;.27;.333;.603;.667;.937;1" '
+        'keySplines="0 0 1 1;.65 0 .35 1;0 0 1 1;.65 0 .35 1;0 0 1 1;.65 0 .35 1" '
+        f'values="{a};{a};{b};{b};{c};{c};{a}"/>'
+    )
+
+
+def render_hero(theme):
+    t = PALETTE[theme]
+    w, h, cx, cy = 830, 430, 626, 215
+    states = [(166, 352, 32), (360, 236, 14), (360, 226, 16)]
+
+    def frame(pad, fill, extra='', fixed=None):
+        vals = [
+            (cx - sw / 2 - pad, cy - sh / 2 - pad, sw + 2 * pad, sh + 2 * pad, r + pad)
+            for sw, sh, r in states
+        ]
+        x, y, fw, fh, r = vals[fixed or 0]
+        out = f'<rect x="{x}" y="{y}" width="{fw}" height="{fh}" rx="{r}" fill="{fill}" {extra}>'
+        if fixed is None:
+            for i, attr in enumerate(('x', 'y', 'width', 'height', 'rx')):
+                out += morph(attr, *[v[i] for v in vals])
+        return out + '</rect>'
+
+    phone = image('tm-phone.webp', cx - 83, cy - 180, 166, 360.5)
+    browser = (
+        f'<rect x="{cx - 180}" y="{cy - 118}" width="360" height="236" fill="#0d1117"/>'
+        f'<g fill="#3a424c"><circle cx="{cx - 164}" cy="{cy - 102}" r="4"/>'
+        f'<circle cx="{cx - 151}" cy="{cy - 102}" r="4"/><circle cx="{cx - 138}" cy="{cy - 102}" r="4"/></g>'
+        f'<rect x="{cx - 112}" y="{cy - 111}" width="224" height="18" rx="9" fill="#1b212a"/>'
+        + txt(cx, cy - 98, 'tm.home.lab', 'in', 10, '#8b949e', 'middle')
+        + image('tm-web.webp', cx - 180, cy - 86, 360, 202.5)
+    )
+    desktop = (
+        image('desktop.webp', cx - 201, cy - 113, 402, 226)
+        + image('omafile.webp', cx - 166, cy - 62, 216, 141.7)
+        + image('pigeon.webp', cx + 18, cy - 84, 140, 165.9)
+    )
+    glow = morph('stop-color', '#24a1de', GREEN, '#a371f7')
+    body = (
+        f'<radialGradient id="g"><stop offset="0" stop-color="#24a1de" stop-opacity="{t["glow"]}">{glow}</stop>'
+        f'<stop offset="1" stop-color="#24a1de" stop-opacity="0">{glow}</stop></radialGradient>'
+        '<g class="mv"><g class="f"><circle cx="640" cy="215" r="330" fill="url(#g)"/></g></g>'
+        + dots(w, h, t)
+        + '<g transform="translate(40 38) scale(1.12)"><rect width="32" height="32" rx="8" fill="#0b0d0f" '
+        f'stroke="#ffffff1f"/><g fill="{GREEN}"><rect x="6" y="10" width="8" height="3" rx="1"/>'
+        '<rect x="6" y="16" width="14" height="3" rx="1" opacity="0.5"/>'
+        '<rect x="6" y="22" width="18" height="3" rx="1" opacity="0.25"/></g></g>'
+        + txt(88, 61, LOGIN, 'ib', 17, t['ink'])
+        + txt(92 + text_w('ib', LOGIN, 17), 61, ' / xyzlab.dev', 'in', 15, t['muted'])
+        + txt(38, 164, HEADLINE[0], 'sg', 54, t['ink'], spacing=-1.6)
+        + txt(38, 220, HEADLINE[1], 'sg', 54, t['muted'], spacing=-1.6)
+    )
+    for i, line in enumerate(wrap_px('in', ABOUT, 15.5, 350, 3)):
+        body += txt(40, 264 + i * 25, line, 'in', 15.5, t['muted'])
+    x = 40
+    for label in VALUES:
+        out, cw = chip(x, 356, 32, label, 'ib', 12, 24, t, t['ink'])
+        body += out
+        x += cw + 8
+    body += (
+        '<g class="mv">' + frame(8, t['frame'], 'stroke="#ffffff22"')
+        + '<clipPath id="s">' + frame(0, '#000') + '</clipPath><g clip-path="url(#s)">' + frame(0, '#0d1117')
+    )
+    for i, shot in enumerate((phone, browser, desktop)):
+        vals = [1 if j == i else 0 for j in range(3)]
+        body += f'<g opacity="{vals[0]}">{morph("opacity", *vals)}{shot}</g>'
+    body += (
+        '</g></g><g class="st" style="display:none">' + frame(8, t['frame'], fixed=1)
+        + '<clipPath id="s2">' + frame(0, '#000', fixed=1)
+        + f'</clipPath><g clip-path="url(#s2)">{browser}</g></g>'
+    )
+    css = '.f{animation:f 9s ease-in-out infinite}@keyframes f{50%{transform:translate(-22px,16px)}}'
+    return panel(w, h, t, f'{LOGIN}. {" ".join(HEADLINE)} {ABOUT}', body, css)
+
+
+def render_button(theme, label, primary):
+    t = PALETTE[theme]
+    w, h = 198, 48
+    fill, stroke, color = (
+        (t['accent'], 'none', t['accent_ink']) if primary else (t['card'], t['line'], t['ink'])
+    )
+    return svg_doc(
+        w,
+        h,
+        label,
+        f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="14" fill="{fill}" stroke="{stroke}"/>'
+        + txt(w / 2, 29.5, label, 'ib', 15, color, 'middle'),
+    )
+
+
+def tile_decor(kind, color, w, h, t):
+    if kind == 'grid':
+        return (
+            '<pattern id="q" width="34" height="34" patternUnits="userSpaceOnUse">'
+            f'<path d="M34 0H0V34" fill="none" stroke="{color}" stroke-opacity="0.13"/></pattern>'
+            f'<rect width="{w}" height="{h}" fill="url(#q)"/>'
         )
-        displacement = sum(abs(pos - idx) for pos, idx in enumerate(perm))
-        key = (-min_d, displacement)
-        if best_key is None or key < best_key:
-            best_key = key
-            best = [langs[i] for i in perm]
-    return best
+    if kind == 'circles':
+        return ''.join(
+            f'<circle cx="311" cy="130" r="{r}" fill="none" stroke="{color}" stroke-opacity="0.18"/>'
+            for r in (90, 130, 170, 210)
+        )
+    if kind == 'rings':
+        return ''.join(
+            f'<circle class="p" style="animation-delay:-{i * 2}s" cx="320" cy="130" r="{r}" fill="none" '
+            f'stroke="{color}" stroke-opacity="0.35"/>'
+            for i, r in enumerate((80, 125, 170))
+        )
+    if kind == 'tiles':
+        return f'<path d="M202 0V232M0 116H404M303 0V116" fill="none" stroke="{color}" stroke-opacity="0.2"/>'
+    if kind == 'waves':
+        return ''.join(
+            f'<path d="M{-20 + i * 8} {250 - i * 34} C120 {150 - i * 30} 240 {290 - i * 34} 440 {120 - i * 26}" '
+            f'fill="none" stroke="{color}" stroke-opacity="0.16"/>'
+            for i in range(6)
+        )
+    return dots(w, h, t)
+
+
+def tile_icon(app):
+    out = '<rect x="20" y="20" width="46" height="46" rx="13" fill="#0d1117" stroke="#ffffff22"/>'
+    name = app['icon']
+    if not name:
+        return out + (
+            f'<path d="M34 35 l8 8 l-8 8 M46 52 h7" fill="none" stroke="{app["color"]}" stroke-width="3.2" '
+            'stroke-linecap="round" stroke-linejoin="round"/>'
+        )
+    if name.endswith('.svg'):
+        inner = re.sub(r'</?svg[^>]*>', '', (ASSETS / 'img' / name).read_text())
+        return out + f'<svg x="20" y="20" width="46" height="46" viewBox="0 0 24 24">{inner}</svg>'
+    size = app.get('icon_size', 46)
+    pos = 20 + (46 - size) / 2
+    radius = 13 if size == 46 else 8
+    return out + (
+        f'<clipPath id="k"><rect x="{pos}" y="{pos}" width="{size}" height="{size}" rx="{radius}"/></clipPath>'
+        + image(name, pos, pos, size, size, ' clip-path="url(#k)"')
+    )
+
+
+def render_app(theme, app, repo):
+    t = PALETTE[theme]
+    w, h, color = 404, 232, app['color']
+    accent = shade(color, theme)
+    body = (
+        f'<radialGradient id="g"><stop offset="0" stop-color="{color}" stop-opacity="{t["tile_glow"]}"/>'
+        f'<stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>'
+        '<circle cx="330" cy="130" r="230" fill="url(#g)"/>' + tile_decor(app['decor'], color, w, h, t)
+    )
+    if app.get('shot'):
+        name, x, y, iw, ih, r = app['shot']
+        body += (
+            f'<g class="u"><rect x="{x - 5}" y="{y - 5}" width="{iw + 10}" height="{ih + 10}" rx="{r + 5}" '
+            'fill="#0d1117" stroke="#ffffff22"/>'
+            f'<clipPath id="i"><rect x="{x}" y="{y}" width="{iw}" height="{ih}" rx="{r}"/></clipPath>'
+            + image(name, x, y, iw, ih, ' clip-path="url(#i)"') + '</g>'
+        )
+    for i, step in enumerate(app.get('steps', [])):
+        y = 78 + i * 56
+        body += (
+            f'<g class="u" style="animation-delay:-{i * 2}s"><rect x="222" y="{y}" width="160" height="44" '
+            f'rx="14" fill="{t["card"]}" stroke="{t["line"]}"/><circle cx="246" cy="{y + 22}" r="10" '
+            f'fill="{GREEN}"/><path d="M241.5 {y + 22.5} l3.2 3.2 l6-6.4" fill="none" stroke="#04140b" '
+            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+            + txt(265, y + 26.5, step, 'ib', 13, t['ink']) + '</g>'
+        )
+    body += (
+        tile_icon(app)
+        + txt(20, 97, app['platform'].upper(), 'ib', 10, accent, spacing=1)
+        + txt(20, 124, app['name'], 'sg', 21, t['ink'], spacing=-0.4)
+    )
+    for i, line in enumerate(wrap_px('in', app['tagline'], 13, 168, 2)):
+        body += txt(20, 146 + i * 18, line, 'in', 13, t['muted'])
+    stars = fmt(repo['stargazerCount'])
+    body += f'<path d="{STAR}" transform="translate(20 199) scale(1.2)" fill="{accent}"/>'
+    body += txt(37, 209.5, stars, 'ib', 13, t['ink'])
+    label = f'{app["name"]}: {app["tagline"]} {stars} stars'
+    release = repo.get('latestRelease')
+    if release and release.get('tagName'):
+        tag = release['tagName']
+        if release.get('isPrerelease') or re.match(r'v?0\.', tag):
+            tag += ' pre'
+        x = 49 + text_w('ib', stars, 13)
+        body += txt(x, 209.5, fit('in', tag, 13, 196 - x), 'in', 13, t['muted'])
+        label += f', {tag}'
+    css = (
+        '.p{transform-box:fill-box;transform-origin:center;animation:p 6s ease-out infinite}'
+        '@keyframes p{0%{opacity:0;transform:scale(.8)}30%{opacity:1}100%{opacity:0;transform:scale(1.2)}}'
+        '.u{animation:u 7s ease-in-out infinite}@keyframes u{50%{transform:translateY(-5px)}}'
+    )
+    tint = mix(color, '#0a0b0d' if theme == 'dark' else '#ffffff', t['tile_tint'])
+    return panel(w, h, t, label, body, css, tint, mix(color, t['line'], 0.28))
+
+
+def smooth_path(pts):
+    n = len(pts)
+    dx = [pts[i + 1][0] - pts[i][0] for i in range(n - 1)]
+    m = [(pts[i + 1][1] - pts[i][1]) / dx[i] for i in range(n - 1)]
+    grad = [m[0]]
+    for i in range(1, n - 1):
+        grad.append(0 if m[i - 1] * m[i] <= 0 else 2 * m[i - 1] * m[i] / (m[i - 1] + m[i]))
+    grad.append(m[-1])
+    out = f'M{pts[0][0]:.1f} {pts[0][1]:.1f}'
+    for i in range(n - 1):
+        (x, y), (x2, y2) = pts[i], pts[i + 1]
+        d = dx[i] / 3
+        out += (
+            f' C{x + d:.1f} {y + grad[i] * d:.1f} {x2 - d:.1f} {y2 - grad[i + 1] * d:.1f} {x2:.1f} {y2:.1f}'
+        )
+    return out
+
+
+def render_curve(theme, title, value, unit, values, colors, side):
+    t = PALETTE[theme]
+    w, h = 830, 250
+    top = max(values) or 1
+    last = len(values) - 1
+    path = smooth_path([(w * i / last, 228 - v / top * 105) for i, v in enumerate(values)])
+    stops = ''.join(f'<stop offset="{i / (len(colors) - 1)}" stop-color="{c}"/>' for i, c in enumerate(colors))
+    body = (
+        dots(w, h, t)
+        + f'<linearGradient id="a" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{w}" y2="0">{stops}'
+        '</linearGradient><linearGradient id="v" x2="0" y2="1"><stop offset="0" stop-color="#fff" '
+        'stop-opacity="0.5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+        f'<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}">'
+        f'<rect width="{w}" height="{h}" fill="url(#v)"/></mask>'
+        f'<path d="{path} L{w} {h} L0 {h} Z" fill="url(#a)" mask="url(#m)"/>'
+        f'<path d="{path}" fill="none" stroke="url(#a)" stroke-width="3" stroke-linecap="round"/>'
+        + kicker(title, t)
+        + txt(31, 92, value, 'sg', 44, t['ink'], spacing=-1.2)
+        + txt(43 + text_w('sg', value, 44) - 1.2 * len(value), 92, unit, 'in', 15, t['muted'])
+    )
+    x = 798
+    for val, label in side:
+        body += txt(x, 50, val, 'sg', 20, t['ink'], 'end') + txt(x, 70, label, 'in', 12, t['muted'], 'end')
+        x -= max(text_w('sg', val, 20), text_w('in', label, 12)) + 30
+    return panel(w, h, t, f'{title}: {value} {unit}', body)
+
+
+def render_stars(theme, times, now):
+    stamps = sorted(datetime.fromisoformat(x.replace('Z', '+00:00')).timestamp() for x in times)
+    end = now.timestamp()
+    start = min(stamps[0], end - 86400)
+    values = [bisect.bisect_right(stamps, start + (end - start) * i / 40) for i in range(41)]
+    recent = len(stamps) - bisect.bisect_right(stamps, end - 30 * 86400)
+    return render_curve(
+        theme, STAR_NAME, fmt(len(stamps)), 'stars', values, STAR_COLORS, [(f'+{fmt(recent)}', 'last 30 days')]
+    )
+
+
+def streaks(counts):
+    trimmed = counts[:-1] if counts and counts[-1] == 0 else counts
+    current = 0
+    for c in reversed(trimmed):
+        if not c:
+            break
+        current += 1
+    best = run = 0
+    for c in counts:
+        run = run + 1 if c else 0
+        best = max(best, run)
+    return current, best
+
+
+def plural(n):
+    return f'{n} day' if n == 1 else f'{n} days'
+
+
+def render_activity(theme, calendar):
+    weeks = calendar['weeks']
+    days = sorted((d['date'], d['contributionCount']) for wk in weeks for d in wk['contributionDays'])
+    current, best = streaks([c for _, c in days])
+    full = [wk for wk in weeks if len(wk['contributionDays']) == 7][-52:]
+    values = [sum(d['contributionCount'] for d in wk['contributionDays']) for wk in full]
+    date, count = max(days, key=lambda d: d[1])
+    when = datetime.fromisoformat(date)
+    side = [
+        (f'{when.strftime("%b")} {when.day}', f'busiest day, {count}'),
+        (plural(best), 'best streak'),
+        (plural(current), 'current streak'),
+    ]
+    return render_curve(
+        theme, 'Activity', fmt(calendar['totalContributions']), 'contributions, 12 months', values, WAVE_COLORS, side
+    )
+
+
+def render_shipped(theme, releases, now):
+    t = PALETTE[theme]
+    apps = {a['repo']: a for a in APPS}
+    rows = [r for r in releases if r[1] in apps][:RELEASE_COUNT]
+    w, h = 830, 74 + max(len(rows), 1) * 38
+    body = kicker('Recently shipped', t)
+    for i, (published, name, rel) in enumerate(rows):
+        app, y = apps[name], 86 + i * 38
+        if i:
+            body += f'<path d="M32 {y - 24}H798" stroke="{t["line"]}"/>'
+        body += (
+            f'<rect x="32" y="{y - 7}" width="{18 if i else 34}" height="4" rx="2" fill="{app["color"]}"/>'
+            + txt(82, y, app['name'], 'ib', 15, t['ink'])
+            + txt(300, y, fit('sg', rel['tagName'], 15, 120), 'sg', 15, shade(app['color'], theme))
+            + txt(430, y, app['platform'], 'in', 14, t['muted'])
+            + txt(798, y, rel_time(published, now), 'in', 14, t['muted'], 'end')
+        )
+    label = 'Recently shipped: ' + ', '.join(f'{apps[n]["name"]} {r["tagName"]}' for _, n, r in rows)
+    return panel(w, h, t, label, body)
+
+
+def render_numbers(theme, items):
+    t = PALETTE[theme]
+    w, h = 830, 118
+    col = (w - 24) / len(items)
+    body = ''
+    for i, (value, label) in enumerate(items):
+        left = 12 + col * i
+        if i:
+            body += f'<path d="M{left:.1f} 34V84" stroke="{t["line"]}"/>'
+        body += txt(left + col / 2, 62, value, 'sg', 28, t['ink'], 'middle', -0.6)
+        body += txt(left + col / 2, 84, label, 'in', 12, t['muted'], 'middle')
+    return panel(w, h, t, 'GitHub stats: ' + ', '.join(f'{v} {k}' for v, k in items), body)
+
+
+def render_built(theme, langs):
+    t = PALETTE[theme]
+    w, h = 830, 178
+    langs = list(langs)
+
+    def legend_w():
+        return sum(
+            41 + text_w('ib', n, 13) + text_w('in', f'{p}%', 13)
+            for (n, _, _), p in zip(langs, lang_shares(langs))
+        )
+
+    while len(langs) > 1 and legend_w() - 20 > 766:
+        langs.pop()
+    shares = lang_shares(langs)
+    body = (
+        kicker('Built with', t)
+        + '<clipPath id="r"><rect x="32" y="62" width="766" height="16" rx="8"/></clipPath><g clip-path="url(#r)">'
+    )
+    x, avail = 32, 766 - 2 * (len(langs) - 1)
+    for (_, color, _), share in zip(langs, shares):
+        seg = avail * share / 100
+        body += f'<rect x="{x:.1f}" y="62" width="{seg:.1f}" height="16" fill="{color}"/>'
+        x += seg + 2
+    body += '</g>'
+    x = 32
+    for (name, color, _), share in zip(langs, shares):
+        nw = text_w('ib', name, 13)
+        body += (
+            f'<circle cx="{x + 5:.1f}" cy="101" r="5" fill="{color}"/>'
+            + txt(x + 16, 105.5, name, 'ib', 13, t['ink'])
+            + txt(x + 21 + nw, 105.5, f'{share}%', 'in', 13, t['muted'])
+        )
+        x += 41 + nw + text_w('in', f'{share}%', 13)
+    x = 32
+    for label in TOOLS:
+        out, cw = chip(x, 124, 30, label, 'in', 12.5, 22, t, t['muted'])
+        body += out
+        x += cw + 7
+    label = 'Built with ' + ', '.join(f'{n} {p}%' for (n, _, _), p in zip(langs, shares))
+    return panel(w, h, t, label, body)
+
+
+def lang_shares(langs):
+    total = sum(s for _, _, s in langs) or 1
+    pcts = [round(100 * s / total) for _, _, s in langs]
+    drift = 100 - sum(pcts)
+    if pcts:
+        pcts[pcts.index(max(pcts))] += drift
+    return pcts
+
+
+def collect_langs(repos):
+    sizes, colors = {}, {}
+    for r in repos:
+        for e in (r.get('languages') or {}).get('edges', []):
+            name = e['node']['name']
+            sizes[name] = sizes.get(name, 0) + e['size']
+            colors[name] = e['node']['color']
+    top = sorted(sizes.items(), key=lambda kv: -kv[1])[:LANG_COUNT]
+    return [(name, colors.get(name) or '#7d8590', size) for name, size in top]
+
+
+def collect_releases(repos):
+    entries = []
+    for r in repos:
+        rel = r.get('latestRelease')
+        if rel and rel.get('publishedAt'):
+            entries.append((rel['publishedAt'], r['name'], rel))
+    entries.sort(reverse=True)
+    return entries
+
+
+def write_if_changed(path, content):
+    if path.exists() and path.read_text() == content:
+        return False
+    path.write_text(content)
+    return True
 
 
 def font_face():
@@ -369,371 +842,6 @@ def win_bar(w, h, t, prefix, title, bar_h=32):
         f'<tspan fill="{t["accent"]}" font-weight="500">{esc(prefix)}</tspan>'
         f'<tspan fill="{t["text2"]}">{esc(title)}</tspan></text>'
     )
-
-
-def logo_mark(x, y, scale, t):
-    bw = 6 * scale
-    gap = 2 * scale
-    heights = [18 * scale, 12.5 * scale, 8 * scale]
-    ops = ['1', '0.5', '0.25']
-    box_w = 3 * bw + 2 * gap + 8 * scale
-    box_h = 22 * scale
-    out = (
-        f'<rect x="{x}" y="{y}" width="{box_w}" height="{box_h}" rx="{6 * scale}" '
-        f'fill="{t["bg3"]}" stroke="{t["border"]}"/>'
-    )
-    bx = x + 4 * scale
-    base = y + box_h - 2 * scale
-    for h, op in zip(heights, ops):
-        out += (
-            f'<rect x="{bx}" y="{base - h}" width="{bw}" height="{h}" rx="1" '
-            f'fill="{t["accent"]}" opacity="{op}"/>'
-        )
-        bx += bw + gap
-    return out
-
-
-def star_icon(x, y, color):
-    return f'<path d="{STAR}" transform="translate({x} {y})" fill="{color}"/>'
-
-
-def pill(x, y, label, t):
-    w = mono_w(label, 9) + 16
-    return (
-        f'<rect x="{x - w}" y="{y}" width="{w}" height="17" rx="8.5" '
-        f'fill="{t["accent_dim"]}" stroke="{t["accent_border"]}"/>'
-        f'<text x="{x - w / 2}" y="{y + 12}" font-size="9" letter-spacing="0.1em" '
-        f'font-weight="700" fill="{t["accent"]}" text-anchor="middle">{esc(label.upper())}</text>'
-    ), w
-
-
-def render_masthead(theme, stars):
-    t = THEMES[theme]
-    w, h = 830, 68
-    out = svg_open(w, h, t, f'{LOGIN} · xyzlab.dev')
-    out += logo_mark(18, 19, 1.35, t)
-    out += (
-        f'<text x="66" y="31" font-size="15" font-weight="700" fill="{t["text"]}">{esc(LOGIN)} '
-        f'<tspan fill="{t["accent"]}">· xyzlab.dev</tspan></text>'
-        f'<text x="66" y="50" font-size="11" fill="{t["accent"]}">{esc(TAGLINE)}</text>'
-    )
-    cx = 66 + mono_w(TAGLINE, 11) + 5
-    out += f'<rect class="cur" x="{cx}" y="41" width="6" height="11" fill="{t["accent"]}"/>'
-    p, pw = pill(w - 18, 25.5, 'os', t)
-    star_txt = fmt(stars)
-    sx = w - 18 - pw - 14 - mono_w(star_txt, 12)
-    out += star_icon(sx - 16, 29, t['accent'])
-    out += f'<text x="{sx}" y="38" font-size="12" font-weight="500" fill="{t["text2"]}">{star_txt}</text>'
-    out += p
-    return out + '</svg>'
-
-
-def render_about(theme):
-    t = THEMES[theme]
-    w = 830
-    paras = [wrap(p, 104, 3) for p in ABOUT]
-    y = 32 + 28
-    body = (
-        f'<text x="16" y="{y}" font-size="12.5"><tspan fill="{t["accent"]}">$</tspan>'
-        f'<tspan fill="{t["text"]}"> cat about.md</tspan></text>'
-    )
-    y += 28
-    body += (
-        f'<text x="16" y="{y}" font-size="13" font-weight="700" '
-        f'fill="{t["text"]}">{esc(ABOUT_TITLE)}</text>'
-    )
-    y += 28
-    for lines in paras:
-        for line in lines:
-            body += f'<text x="16" y="{y}" font-size="12" fill="{t["text2"]}">{esc(line)}</text>'
-            y += 22
-        y += 8
-    h = y - 8 - 22 + 34
-    out = svg_open(w, h, t, 'about chr0nzz')
-    out += win_bar(w, h, t, '0:', 'about · readme')
-    return out + body + '</svg>'
-
-
-def render_button(theme, label, primary):
-    t = THEMES[theme]
-    w = int(mono_w(label, 11)) + 34
-    h = 30
-    if primary:
-        fill, stroke, txt, fw = t['accent'], t['accent'], t['btn_text'], '700'
-    else:
-        fill, stroke, txt, fw = t['bg2'], t['border'], t['text2'], '500'
-    css = font_face() + "text{font-family:'JBM',ui-monospace,monospace;}"
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
-        f'viewBox="0 0 {w} {h}" role="img" aria-label="{esc(label)}">'
-        f'<style>{css}</style>'
-        f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="8" '
-        f'fill="{fill}" stroke="{stroke}"/>'
-        f'<text x="{w / 2}" y="19" font-size="11" font-weight="{fw}" '
-        f'fill="{txt}" text-anchor="middle">{esc(label)}</text>'
-        '</svg>'
-    )
-
-
-def render_stats(theme, d):
-    t = THEMES[theme]
-    w, h = 830, 204
-    cols = [
-        (
-            112,
-            224,
-            [
-                ('uptime', d['uptime'], f' · since {d["since"]}'),
-                ('stars', fmt(d['stars']), ''),
-                ('commits', fmt(d['commits']), ' · last 12mo'),
-            ],
-        ),
-        (
-            470,
-            582,
-            [
-                ('repos', f'{d["repo_count"]} public', ''),
-                ('followers', fmt(d['followers']), ''),
-                ('contribs', fmt(d['contribs']), ' · last 12mo'),
-            ],
-        ),
-    ]
-    out = svg_open(w, h, t, f'{LOGIN} GitHub stats')
-    out += win_bar(w, h, t, '3:', f'stats · {LOGIN}@github')
-    out += (
-        f'<text x="16" y="60" font-size="12.5"><tspan fill="{t["accent"]}">$</tspan>'
-        f'<tspan fill="{t["text"]}"> {LOGIN} --stats</tspan></text>'
-    )
-    box_y = 76
-    out += (
-        f'<rect x="16" y="{box_y}" width="70" height="88" rx="8" '
-        f'fill="{t["accent_dim"]}" stroke="{t["accent_border"]}"/>'
-    )
-    for i, (bw, op) in enumerate([(42, '1'), (30, '0.5'), (18, '0.25')]):
-        out += (
-            f'<rect x="30" y="{box_y + 20 + i * 17}" width="{bw}" height="7" rx="2" '
-            f'fill="{t["accent"]}" opacity="{op}"/>'
-        )
-    for kx, vx, rows in cols:
-        y = box_y + 20
-        for key, val, note in rows:
-            out += (
-                f'<text x="{kx}" y="{y}" font-size="12.5">'
-                f'<tspan fill="{t["text3"]}">{esc(key)}</tspan></text>'
-                f'<text x="{vx}" y="{y}" font-size="12.5" font-weight="500">'
-                f'<tspan fill="{t["text"]}">{esc(val)}</tspan>'
-                f'<tspan fill="{t["accent"]}">{esc(note)}</tspan></text>'
-            )
-            y += 26
-    out += (
-        f'<text x="16" y="188" font-size="12.5" fill="{t["accent"]}">$</text>'
-        f'<rect class="cur" x="30" y="177" width="8" height="14" fill="{t["accent"]}"/>'
-    )
-    return out + '</svg>'
-
-
-def render_pin(theme, repo):
-    t = THEMES[theme]
-    w, h = 404, 112
-    out = svg_open(w, h, t, f'{repo["name"]} repository card')
-    out += win_bar(w, h, t, '~/', f'apps/{repo["name"]}', 30)
-    desc = repo.get('description') or ''
-    for i, line in enumerate(wrap(desc, 52, 2)):
-        out += f'<text x="14" y="{50 + i * 17}" font-size="11.5" fill="{t["text2"]}">{esc(line)}</text>'
-    meta_y = 96
-    x = 14
-    lang = repo.get('primaryLanguage')
-    if lang:
-        out += f'<circle cx="{x + 4.5}" cy="{meta_y - 4}" r="4.5" fill="{lang["color"] or t["text3"]}"/>'
-        x += 14
-        out += f'<text x="{x}" y="{meta_y}" font-size="11" fill="{t["text2"]}">{esc(lang["name"])}</text>'
-        x += mono_w(lang['name'], 11) + 14
-    out += star_icon(x, meta_y - 9, t['accent'])
-    star_txt = fmt(repo['stargazerCount'])
-    out += (
-        f'<text x="{x + 14}" y="{meta_y}" font-size="11" font-weight="500" '
-        f'fill="{t["accent"]}">{star_txt}</text>'
-    )
-    release = repo.get('latestRelease')
-    if release and release.get('tagName'):
-        tag = release['tagName']
-        pre = release.get('isPrerelease') or re.match(r'v?0\.', tag)
-        kind = 'pre' if pre else 'stable'
-        fill, brd, txt = (
-            (t['warn_dim'], t['warn_border'], t['warn'])
-            if pre
-            else (t['accent_dim'], t['accent_border'], t['accent'])
-        )
-        avail = w - 14 - (x + 14 + mono_w(star_txt, 11) + 10) - 14
-        max_tag = int(avail / 6) - len(kind) - 1
-        if len(tag) > max_tag:
-            tag = tag[: max(max_tag - 1, 4)] + '…'
-        label = f'{tag} {kind}'
-        bw = mono_w(label, 10) + 14
-        out += (
-            f'<rect x="{w - 14 - bw}" y="{meta_y - 12}" width="{bw}" height="16" rx="4" '
-            f'fill="{fill}" stroke="{brd}"/>'
-            f'<text x="{w - 14 - bw / 2}" y="{meta_y}" font-size="10" font-weight="500" '
-            f'fill="{txt}" text-anchor="middle">{esc(label)}</text>'
-        )
-    return out + '</svg>'
-
-
-def render_releases(theme, entries, now):
-    t = THEMES[theme]
-    w = 830
-    rows = entries[:RELEASE_COUNT]
-    h = 32 + 18 + max(len(rows), 1) * 24 + 14
-    out = svg_open(w, h, t, 'latest releases')
-    out += win_bar(w, h, t, '2:', 'releases · tail -f')
-    y = 32 + 30
-    if not rows:
-        out += (
-            f'<text x="16" y="{y}" font-size="12.5"><tspan fill="{t["accent"]}">$</tspan>'
-            f'<tspan fill="{t["text3"]}"> no releases yet</tspan></text>'
-        )
-        return out + '</svg>'
-    names = [elide(name, 28) for _, name, _ in rows]
-    x_date = 16
-    x_repo = x_date + mono_w('2026-01-01', 12.5) + 16
-    name_w = max(units(n) for n in names)
-    x_tag = x_repo + name_w * 12.5 * 0.6 + 16
-    for (published, _, rel), name in zip(rows, names):
-        when = rel_time(published, now)
-        tag_budget = int((w - 16 - mono_w(when, 12.5) - 12 - x_tag) / (12.5 * 0.6))
-        tag = elide(rel['tagName'], max(tag_budget, 6))
-        out += (
-            f'<text x="{x_date}" y="{y}" font-size="12.5" fill="{t["text3"]}">{published[:10]}</text>'
-            f'<text x="{x_repo}" y="{y}" font-size="12.5" fill="{t["info"]}">{esc(name)}</text>'
-            f'<text x="{x_tag}" y="{y}" font-size="12.5" font-weight="700" '
-            f'fill="{t["accent"]}">{esc(tag)}</text>'
-            f'<text x="{w - 16}" y="{y}" font-size="12.5" fill="{t["text3"]}" '
-            f'text-anchor="end">{when}</text>'
-        )
-        y += 24
-    return out + '</svg>'
-
-
-def render_heatmap(theme, weeks):
-    t = THEMES[theme]
-    weeks = weeks[-52:]
-    counts = sorted(
-        d['contributionCount'] for wk in weeks for d in wk['contributionDays'] if d['contributionCount'] > 0
-    )
-    def q(p):
-        if not counts:
-            return 0
-        return counts[min(int(len(counts) * p), len(counts) - 1)]
-    q1, q2, q3 = q(0.25), q(0.5), q(0.75)
-    def level(c):
-        if c == 0:
-            return 0
-        if c <= q1:
-            return 1
-        if c <= q2:
-            return 2
-        if c <= q3:
-            return 3
-        return 4
-    cell, gap = 11, 3
-    pitch = cell + gap
-    grid_w = len(weeks) * pitch - gap
-    w = 830
-    grid_x = (w - grid_w) / 2
-    grid_y = 32 + 14
-    legend_y = grid_y + 7 * pitch - gap + 16
-    h = legend_y + 16
-    out = svg_open(w, h, t, 'contribution activity, last 52 weeks')
-    out += win_bar(w, h, t, '1:', 'activity · last 52 weeks')
-    for wi, wk in enumerate(weeks):
-        for di, day in enumerate(wk['contributionDays']):
-            color = t['heat'][level(day['contributionCount'])]
-            out += (
-                f'<rect x="{grid_x + wi * pitch}" y="{grid_y + di * pitch}" '
-                f'width="{cell}" height="{cell}" rx="2.5" fill="{color}"/>'
-            )
-    lx = w - 16 - 5 * pitch - mono_w('more', 10) - 8
-    out += (
-        f'<text x="{lx - mono_w("less", 10) - 8}" y="{legend_y + 9}" font-size="10" '
-        f'fill="{t["text3"]}">less</text>'
-    )
-    for i, c in enumerate(t['heat']):
-        out += f'<rect x="{lx + i * pitch}" y="{legend_y}" width="{cell}" height="{cell}" rx="2.5" fill="{c}"/>'
-    out += (
-        f'<text x="{lx + 5 * pitch + 4}" y="{legend_y + 9}" font-size="10" '
-        f'fill="{t["text3"]}">more</text>'
-    )
-    return out + '</svg>'
-
-
-def lang_shares(langs):
-    total = sum(s for _, _, s in langs) or 1
-    pcts = [round(100 * s / total) for _, _, s in langs]
-    drift = 100 - sum(pcts)
-    if pcts:
-        pcts[pcts.index(max(pcts))] += drift
-    return pcts
-
-
-def render_langs(theme, langs):
-    t = THEMES[theme]
-    w = 830
-    bar_y = 32 + 16
-    legend_y = bar_y + 12 + 22
-    h = legend_y + 18
-    langs = list(langs)
-    pcts = lang_shares(langs)
-    langs = [l for l, p in zip(langs, pcts) if p > 0]
-    pcts = lang_shares(langs)
-
-    def legend_w(ls, ps):
-        return sum(15 + mono_w(f'{n} {p}%', 11) + 18 for (n, _, _), p in zip(ls, ps))
-
-    while len(langs) > 1 and legend_w(langs, pcts) > w - 32:
-        smallest = min(range(len(langs)), key=lambda i: langs[i][2])
-        langs.pop(smallest)
-        pcts = lang_shares(langs)
-    langs = arrange_langs(langs)
-    pcts = lang_shares(langs)
-    out = svg_open(w, h, t, 'language breakdown by repo bytes')
-    out += win_bar(w, h, t, '4:', 'languages · by repo bytes')
-    bar_x, bar_w, gap = 16, w - 32, 2
-    avail = bar_w - gap * (len(langs) - 1)
-    out += f'<clipPath id="bar"><rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="12" rx="6"/></clipPath>'
-    x = bar_x
-    for (name, color, _), pct in zip(langs, pcts):
-        seg = avail * pct / 100
-        out += (
-            f'<rect x="{x:.1f}" y="{bar_y}" width="{seg:.1f}" height="12" '
-            f'fill="{color}" clip-path="url(#bar)"/>'
-        )
-        x += seg + gap
-    lx = bar_x
-    for (name, color, _), pct in zip(langs, pcts):
-        out += (
-            f'<rect x="{lx}" y="{legend_y - 9}" width="9" height="9" rx="2" fill="{color}" '
-            f'stroke="{t["seg_ring"]}"/>'
-            f'<text x="{lx + 15}" y="{legend_y}" font-size="11" fill="{t["text2"]}">{esc(name)} '
-            f'<tspan fill="{t["text"]}" font-weight="500">{pct}%</tspan></text>'
-        )
-        lx += 15 + mono_w(f'{name} {pct}%', 11) + 18
-    return out + '</svg>'
-
-
-def render_stack(theme):
-    t = THEMES[theme]
-    w, h = 830, 44
-    out = svg_open(w, h, t, 'tech stack')
-    parts = []
-    for label, items in STACK:
-        parts.append(f'<tspan fill="{t["text3"]}">{esc(label)}:</tspan> ')
-        for i, item in enumerate(items):
-            if i:
-                parts.append(f'<tspan fill="{t["accent"]}"> · </tspan>')
-            parts.append(f'<tspan fill="{t["text"]}" font-weight="500">{esc(item)}</tspan>')
-        parts.append('   ')
-    out += f'<text x="16" y="27" font-size="12">{"".join(parts)}</text>'
-    return out + '</svg>'
 
 
 def nice_step(total):
@@ -808,34 +916,6 @@ def render_star_history(theme, name, times, now):
     return out + '</svg>'
 
 
-def collect_langs(repos):
-    sizes, colors = {}, {}
-    for r in repos:
-        for e in (r.get('languages') or {}).get('edges', []):
-            name = e['node']['name']
-            sizes[name] = sizes.get(name, 0) + e['size']
-            colors[name] = e['node']['color']
-    top = sorted(sizes.items(), key=lambda kv: -kv[1])[:LANG_COUNT]
-    return [(name, colors.get(name) or '#7d8590', size) for name, size in top]
-
-
-def collect_releases(repos):
-    entries = []
-    for r in repos:
-        rel = r.get('latestRelease')
-        if rel and rel.get('publishedAt'):
-            entries.append((rel['publishedAt'], r['name'], rel))
-    entries.sort(reverse=True)
-    return entries
-
-
-def write_if_changed(path, content):
-    if path.exists() and path.read_text() == content:
-        return False
-    path.write_text(content)
-    return True
-
-
 def main():
     now = datetime.now(timezone.utc)
     if len(sys.argv) > 1 and sys.argv[1] == '--data':
@@ -843,62 +923,61 @@ def main():
             raise SystemExit('--data requires a path')
         payload = json.loads(Path(sys.argv[2]).read_text())
         user = payload.get('data', payload)['user']
-        stars_data = payload.get('stars', {})
+        times = payload.get('stars', {}).get(STAR_REPO)
     else:
         token = get_token()
         try:
             user = fetch(token)
-            fetched = {name: fetch_stars(name, token) for name in STAR_HISTORY}
+            times = fetch_stars(STAR_REPO, token)
         except GqlError as e:
             raise SystemExit(str(e))
-        stars_data = {k: v for k, v in fetched.items() if v is not None}
     repos = [r for r in user['repositories']['nodes'] if not r['isArchived']]
     contrib = user['contributionsCollection']
-    created = datetime.fromisoformat(user['createdAt'].replace('Z', '+00:00'))
-    d = {
-        'stars': sum(r['stargazerCount'] for r in repos),
-        'commits': contrib['totalCommitContributions'] + contrib['restrictedContributionsCount'],
-        'followers': user['followers']['totalCount'],
-        'repo_count': len(repos),
-        'contribs': contrib['contributionCalendar']['totalContributions'],
-        'uptime': uptime(user['createdAt'], now),
-        'since': created.strftime('%b %Y').lower(),
-    }
-    weeks = contrib['contributionCalendar']['weeks']
+    numbers = [
+        (fmt(sum(r['stargazerCount'] for r in repos)), 'stars'),
+        (fmt(sum(r['releases']['totalCount'] for r in repos)), 'releases'),
+        (
+            fmt(contrib['totalCommitContributions'] + contrib['restrictedContributionsCount']),
+            'commits, 12 months',
+        ),
+        (fmt(len(repos)), 'public repos'),
+        (fmt(user['followers']['totalCount']), 'followers'),
+        (uptime(user['createdAt'], now), 'on GitHub'),
+    ]
     langs = collect_langs(repos)
     releases = collect_releases(repos)
     by_name = {r['name']: r for r in repos}
-    changed = []
-    missing = [n for n in PINS if n not in by_name]
+    missing = [a['repo'] for a in APPS if a['repo'] not in by_name]
     if missing:
-        print(f'warning: pinned repos missing from fetch: {", ".join(missing)}')
-    no_stars = [n for n in STAR_HISTORY if n not in stars_data]
-    if no_stars:
-        print(f'warning: no star data for: {", ".join(no_stars)}')
-    for theme in THEMES:
-        changed.append(write_if_changed(PROFILE / f'masthead-{theme}.svg', render_masthead(theme, d['stars'])))
-        changed.append(write_if_changed(PROFILE / f'about-{theme}.svg', render_about(theme)))
+        print(f'warning: app repos missing from fetch: {", ".join(missing)}')
+    if not times:
+        print(f'warning: no star data for: {STAR_REPO}')
+    changed = []
+    keep = set()
+    for theme in PALETTE:
+        cards = {
+            'hero': render_hero(theme),
+            'activity': render_activity(theme, contrib['contributionCalendar']),
+            'shipped': render_shipped(theme, releases, now),
+            'numbers': render_numbers(theme, numbers),
+            'built': render_built(theme, langs),
+            'stars': render_stars(theme, times, now) if times else None,
+            f'star-history-{STAR_REPO}': render_star_history(theme, STAR_REPO, times, now) if times else None,
+        }
         for key, label, primary in BUTTONS:
-            changed.append(write_if_changed(PROFILE / f'{key}-{theme}.svg', render_button(theme, label, primary)))
-        changed.append(write_if_changed(PROFILE / f'stats-{theme}.svg', render_stats(theme, d)))
-        changed.append(write_if_changed(PROFILE / f'heatmap-{theme}.svg', render_heatmap(theme, weeks)))
-        changed.append(write_if_changed(PROFILE / f'releases-{theme}.svg', render_releases(theme, releases, now)))
-        changed.append(write_if_changed(PROFILE / f'langs-{theme}.svg', render_langs(theme, langs)))
-        changed.append(write_if_changed(PROFILE / f'stack-{theme}.svg', render_stack(theme)))
-        for name in PINS:
-            if name in by_name:
-                changed.append(
-                    write_if_changed(PROFILE / f'pin-{name}-{theme}.svg', render_pin(theme, by_name[name]))
-                )
-        for name in STAR_HISTORY:
-            if name in stars_data:
-                changed.append(
-                    write_if_changed(
-                        PROFILE / f'star-history-{name}-{theme}.svg',
-                        render_star_history(theme, name, stars_data[name], now),
-                    )
-                )
-    print(f'{sum(changed)} file(s) updated')
+            cards[key] = render_button(theme, label, primary)
+        for app in APPS:
+            repo = by_name.get(app['repo'])
+            cards[f'app-{app["repo"]}'] = render_app(theme, app, repo) if repo else None
+        for name, content in cards.items():
+            path = PROFILE / f'{name}-{theme}.svg'
+            keep.add(path.name)
+            if content is not None:
+                changed.append(write_if_changed(path, content))
+    stale = [p for p in PROFILE.glob('*.svg') if p.name not in keep]
+    for path in stale:
+        path.unlink()
+    print(f'{sum(changed)} file(s) updated, {len(stale)} removed')
 
 
 if __name__ == '__main__':
