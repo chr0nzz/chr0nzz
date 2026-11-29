@@ -26,7 +26,7 @@ BUTTONS = [
 APPS = [
     {'repo': 'traefik-manager', 'name': 'Traefik Manager', 'platform': 'Web · Docker', 'tagline': 'The self-hosted UI for Traefik.', 'color': '#24a1de', 'icon': 'icon-tm.webp', 'decor': 'grid', 'shot': ('tm-web.webp', 212, 70, 300, 168.8, 10)},
     {'repo': 'traefik-manager-mobile', 'name': 'TM Mobile', 'platform': 'iOS · Android', 'tagline': 'Traefik Manager, native on your phone.', 'color': '#a371f7', 'icon': 'icon-tm-mobile.webp', 'decor': 'circles', 'shot': ('tm-phone.webp', 250, 34, 122, 264.9, 20)},
-    {'repo': 'gatekeeper', 'name': 'GateKeeper', 'platform': 'Web · Docker', 'tagline': 'One sign-in for everything you self-host.', 'color': '#818cf8', 'icon': 'icon-gatekeeper.svg', 'decor': 'rings', 'shot': ('gatekeeper.webp', 212, 66, 300, 187.5, 10)},
+    {'repo': 'gatekeeper', 'name': 'GateKeeper', 'platform': 'Web · Docker', 'tagline': 'One sign-in for everything you self-host.', 'color': '#5ee6c4', 'color_light': '#0b7f66', 'icon': 'icon-gatekeeper.svg', 'decor': 'rings', 'shot': ('gatekeeper.webp', 212, 66, 300, 187.5, 10)},
     {'repo': 'omarchy-omafile', 'name': 'Omafile', 'platform': 'Omarchy', 'tagline': 'A file manager for the Omarchy shell.', 'color': '#7aa2f7', 'icon': 'icon-omafile.webp', 'decor': 'tiles', 'shot': ('omafile.webp', 212, 66, 290, 190.2, 10)},
     {'repo': 'omarchy-pigeon', 'name': 'Pigeon', 'platform': 'Omarchy', 'tagline': 'Your ntfy inbox, right in the bar.', 'color': '#f7768e', 'icon': 'icon-pigeon.webp', 'icon_size': 30, 'decor': 'waves', 'shot': ('pigeon.webp', 228, 34, 170, 201.3, 10)},
     {'repo': 'tm-cli', 'name': 'tm-cli', 'platform': 'Linux', 'tagline': 'Traefik and Traefik Manager in one command.', 'color': '#22c55e', 'icon': None, 'decor': 'dots', 'steps': ['Traefik', 'Traefik Manager']},
@@ -511,8 +511,9 @@ def tile_decor(kind, color, w, h, t):
         )
     if kind == 'rings':
         return ''.join(
-            f'<circle class="p" style="animation-delay:-{i * 2}s" cx="320" cy="130" r="{r}" fill="none" '
-            f'stroke="{color}" stroke-opacity="0.35"/>'
+            f'<rect class="p" style="animation-delay:-{i * 2}s" x="{320 - r}" y="{130 - r}" width="{r * 2}" '
+            f'height="{r * 2}" rx="{r * 0.65:.1f}" fill="none" stroke="{color}" stroke-opacity="0.35" '
+            'stroke-width="4" pathLength="72" stroke-dasharray="1.8 1.2"/>'
             for i, r in enumerate((80, 125, 170))
         )
     if kind == 'tiles':
@@ -536,7 +537,7 @@ def tile_icon(app):
         )
     if name.endswith('.svg'):
         inner = re.sub(r'</?svg[^>]*>', '', (ASSETS / 'img' / name).read_text())
-        return out + f'<svg x="20" y="20" width="46" height="46" viewBox="0 0 24 24">{inner}</svg>'
+        return out + f'<svg x="20" y="20" width="46" height="46" viewBox="0 0 32 32">{inner}</svg>'
     size = app.get('icon_size', 46)
     pos = 20 + (46 - size) / 2
     radius = 13 if size == 46 else 8
@@ -550,6 +551,8 @@ def render_app(theme, app, repo):
     t = PALETTE[theme]
     w, h, color = 404, 232, app['color']
     accent = shade(color, theme)
+    if theme == 'light' and app.get('color_light'):
+        color = accent = app['color_light']
     body = (
         f'<radialGradient id="g"><stop offset="0" stop-color="{color}" stop-opacity="{t["tile_glow"]}"/>'
         f'<stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>'
