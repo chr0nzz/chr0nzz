@@ -404,19 +404,21 @@ def image(name, x, y, w, h, extra=''):
     return f'<image href="{asset_uri(name)}" x="{x}" y="{y}" width="{w}" height="{h}"{extra}/>'
 
 
-def morph(attr, a, b, c):
+def morph(attr, *vals):
+    n = len(vals)
+    times = ';'.join(f'{i / n:.3f};{(i + 0.81) / n:.3f}' for i in range(n))
+    values = ';'.join(f'{v};{v}' for v in vals)
     return (
-        f'<animate attributeName="{attr}" dur="15s" begin="0s" repeatCount="indefinite" calcMode="spline" '
-        'keyTimes="0;.27;.333;.603;.667;.937;1" '
-        'keySplines="0 0 1 1;.65 0 .35 1;0 0 1 1;.65 0 .35 1;0 0 1 1;.65 0 .35 1" '
-        f'values="{a};{a};{b};{b};{c};{c};{a}"/>'
+        f'<animate attributeName="{attr}" dur="{5 * n}s" begin="0s" repeatCount="indefinite" calcMode="spline" '
+        f'keyTimes="{times};1" keySplines="{";".join(["0 0 1 1;.65 0 .35 1"] * n)}" '
+        f'values="{values};{vals[0]}"/>'
     )
 
 
 def render_hero(theme):
     t = PALETTE[theme]
     w, h, cx, cy = 830, 430, 626, 215
-    states = [(166, 352, 32), (360, 236, 14), (360, 226, 16)]
+    states = [(166, 352, 32), (360, 236, 14), (360, 226, 16), (166, 352, 32)]
 
     def frame(pad, fill, extra='', fixed=None):
         vals = [
@@ -444,7 +446,8 @@ def render_hero(theme):
         + image('omafile.webp', cx - 166, cy - 62, 216, 141.7)
         + image('pigeon.webp', cx + 18, cy - 84, 140, 165.9)
     )
-    glow = morph('stop-color', '#24a1de', GREEN, '#a371f7')
+    mountpoint = image('mp-hero.webp', cx - 83, cy - 180, 166, 361)
+    glow = morph('stop-color', '#24a1de', GREEN, '#a371f7', '#4da3ff')
     body = (
         f'<radialGradient id="g"><stop offset="0" stop-color="#24a1de" stop-opacity="{t["glow"]}">{glow}</stop>'
         f'<stop offset="1" stop-color="#24a1de" stop-opacity="0">{glow}</stop></radialGradient>'
@@ -470,8 +473,9 @@ def render_hero(theme):
         '<g class="mv">' + frame(8, t['frame'], 'stroke="#ffffff22"')
         + '<clipPath id="s">' + frame(0, '#000') + '</clipPath><g clip-path="url(#s)">' + frame(0, '#0d1117')
     )
-    for i, shot in enumerate((phone, browser, desktop)):
-        vals = [1 if j == i else 0 for j in range(3)]
+    shots = (phone, browser, desktop, mountpoint)
+    for i, shot in enumerate(shots):
+        vals = [1 if j == i else 0 for j in range(len(shots))]
         body += f'<g opacity="{vals[0]}">{morph("opacity", *vals)}{shot}</g>'
     body += (
         '</g></g><g class="st" style="display:none">' + frame(8, t['frame'], fixed=1)
