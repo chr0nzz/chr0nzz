@@ -29,7 +29,7 @@ APPS = [
     {'repo': 'gatekeeper', 'name': 'GateKeeper', 'platform': 'Web · Docker', 'tagline': 'One sign-in for everything you self-host.', 'color': '#5ee6c4', 'color_light': '#0b7f66', 'icon': 'icon-gatekeeper.svg', 'decor': 'rings', 'shot': ('gatekeeper.webp', 212, 66, 300, 187.5, 10)},
     {'repo': 'mountpoint', 'name': 'Mountpoint', 'platform': 'iOS · Android', 'tagline': 'Your home server, in your pocket.', 'color': '#4da3ff', 'color_light': '#0a6cff', 'icon': 'mp-icon-{accent}.webp', 'decor': 'mp', 'shot': [('mp-browse-{accent}.webp', 214, 58, 104, 226.3, 17), ('mp-player-{accent}.webp', 270, 30, 116, 252.3, 19)], 'accents': [('blue', '#4da3ff', '#0a6cff'), ('indigo', '#8b9bff', '#4f46e5'), ('violet', '#c3a3ff', '#7c3aed'), ('coral', '#ff8f80', '#e5484d'), ('amber', '#ffc53d', '#b45309'), ('lime', '#b8e65a', '#4d7c0f'), ('graphite', '#e4e6ea', '#1f2328'), ('mint', '#5eead4', '#0d9488')]},
     {'repo': 'omarchy-omafile', 'name': 'Omafile', 'platform': 'Omarchy', 'tagline': 'A file manager for the Omarchy shell.', 'color': '#7aa2f7', 'icon': 'icon-omafile.webp', 'decor': 'tiles', 'shot': ('omafile.webp', 212, 66, 290, 190.2, 10)},
-    {'repo': 'tm-cli', 'name': 'tm-cli', 'platform': 'Linux', 'tagline': 'Traefik and Traefik Manager in one command.', 'color': '#22c55e', 'icon': None, 'decor': 'dots', 'steps': ['Traefik', 'Traefik Manager']},
+    {'repo': 'tm-cli', 'name': 'tm-cli', 'platform': 'Linux', 'tagline': 'Traefik and Traefik Manager in one command.', 'color': '#22c55e', 'icon': None, 'decor': 'dots', 'shot': [('tmcli-review.webp', 212, 26, 280, 138.5, 10), ('tmcli-banner.webp', 232, 88, 160, 136, 10)]},
 ]
 TOOLS = ['SwiftUI', 'Jetpack Compose', 'Astro', 'Qt Quick', 'Docker', 'Traefik', 'Cloudflare', 'Tailscale', 'Linux']
 RELEASE_COUNT = 5
@@ -616,15 +616,6 @@ def render_app(theme, app, repo):
             'fill="#0d1117" stroke="#ffffff22"/>'
             f'<clipPath id="i{i}"><rect x="{x}" y="{y}" width="{iw}" height="{ih}" rx="{r}"/></clipPath>'
             + layered([name.format(accent=a) for a in names], x, y, iw, ih, f'i{i}') + '</g>'
-        )
-    for i, step in enumerate(app.get('steps', [])):
-        y = 78 + i * 56
-        body += (
-            f'<g class="u" style="animation-delay:-{i * 2}s"><rect x="222" y="{y}" width="160" height="44" '
-            f'rx="14" fill="{t["card"]}" stroke="{t["line"]}"/><circle cx="246" cy="{y + 22}" r="10" '
-            f'fill="{GREEN}"/><path d="M241.5 {y + 22.5} l3.2 3.2 l6-6.4" fill="none" stroke="#04140b" '
-            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-            + txt(265, y + 26.5, step, 'ib', 13, t['ink']) + '</g>'
         )
     body += (
         tile_icon(app, names)
