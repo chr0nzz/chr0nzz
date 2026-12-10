@@ -18,8 +18,6 @@
   <a href="https://github.com/chr0nzz/tm-cli"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/app-tm-cli-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/app-tm-cli-light.svg" /><img src="./profile/app-tm-cli-dark.svg" alt="tm-cli: Traefik and Traefik Manager in one command." /></picture></a>
 </p>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/stars-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/stars-light.svg" /><img src="./profile/stars-dark.svg" alt="Traefik Manager star history" /></picture>
-
 <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/activity-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/activity-light.svg" /><img src="./profile/activity-dark.svg" alt="contribution activity" /></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/shipped-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./profile/shipped-light.svg" /><img src="./profile/shipped-dark.svg" alt="recently shipped releases" /></picture>
