@@ -418,7 +418,7 @@ def morph(attr, *vals):
 def render_hero(theme):
     t = PALETTE[theme]
     w, h, cx, cy = 830, 430, 626, 215
-    states = [(166, 352, 32), (360, 236, 14), (360, 226, 16), (166, 352, 32)]
+    states = [(166, 352, 32), (360, 236, 14), (330, 312, 14), (360, 226, 16), (166, 352, 32)]
 
     def frame(pad, fill, extra='', fixed=None):
         vals = [
@@ -446,8 +446,15 @@ def render_hero(theme):
         + image('omafile.webp', cx - 166, cy - 62, 216, 141.7)
         + image('pigeon.webp', cx + 18, cy - 84, 140, 165.9)
     )
+    terminal = (
+        f'<rect x="{cx - 165}" y="{cy - 156}" width="330" height="312" fill="#0d1117"/>'
+        f'<g fill="#3a424c"><circle cx="{cx - 149}" cy="{cy - 140}" r="4"/>'
+        f'<circle cx="{cx - 136}" cy="{cy - 140}" r="4"/><circle cx="{cx - 123}" cy="{cy - 140}" r="4"/></g>'
+        + txt(cx, cy - 136, 'tm install', 'in', 10, '#8b949e', 'middle')
+        + image('tmcli-hero.webp', cx - 165, cy - 124, 330, 280.5)
+    )
     mountpoint = image('mp-hero.webp', cx - 83, cy - 180, 166, 361)
-    glow = morph('stop-color', '#24a1de', GREEN, '#a371f7', '#4da3ff')
+    glow = morph('stop-color', '#24a1de', GREEN, '#2dd4bf', '#a371f7', '#4da3ff')
     body = (
         f'<radialGradient id="g"><stop offset="0" stop-color="#24a1de" stop-opacity="{t["glow"]}">{glow}</stop>'
         f'<stop offset="1" stop-color="#24a1de" stop-opacity="0">{glow}</stop></radialGradient>'
@@ -473,7 +480,7 @@ def render_hero(theme):
         '<g class="mv">' + frame(8, t['frame'], 'stroke="#ffffff22"')
         + '<clipPath id="s">' + frame(0, '#000') + '</clipPath><g clip-path="url(#s)">' + frame(0, '#0d1117')
     )
-    shots = (phone, browser, desktop, mountpoint)
+    shots = (phone, browser, terminal, desktop, mountpoint)
     for i, shot in enumerate(shots):
         vals = [1 if j == i else 0 for j in range(len(shots))]
         body += f'<g opacity="{vals[0]}">{morph("opacity", *vals)}{shot}</g>'
