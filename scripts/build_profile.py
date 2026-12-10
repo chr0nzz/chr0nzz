@@ -27,8 +27,8 @@ APPS = [
     {'repo': 'traefik-manager', 'name': 'Traefik Manager', 'platform': 'Web · Docker', 'tagline': 'The self-hosted UI for Traefik.', 'color': '#24a1de', 'icon': 'icon-tm.webp', 'decor': 'grid', 'shot': ('tm-web.webp', 212, 70, 300, 168.8, 10)},
     {'repo': 'traefik-manager-mobile', 'name': 'TM Mobile', 'platform': 'iOS · Android', 'tagline': 'Traefik Manager, native on your phone.', 'color': '#a371f7', 'icon': 'icon-tm-mobile.webp', 'decor': 'circles', 'shot': ('tm-phone.webp', 250, 34, 122, 264.9, 20)},
     {'repo': 'gatekeeper', 'name': 'GateKeeper', 'platform': 'Web · Docker', 'tagline': 'One sign-in for everything you self-host.', 'color': '#5ee6c4', 'color_light': '#0b7f66', 'icon': 'icon-gatekeeper.svg', 'decor': 'rings', 'shot': ('gatekeeper.webp', 212, 66, 300, 187.5, 10)},
+    {'repo': 'mountpoint', 'name': 'Mountpoint', 'platform': 'iOS · Android', 'tagline': 'Your home server, in your pocket.', 'color': '#4da3ff', 'color_light': '#0a6cff', 'icon': 'mp-icon-{accent}.webp', 'decor': 'mp', 'shot': [('mp-browse-{accent}.webp', 214, 58, 104, 226.3, 17), ('mp-player-{accent}.webp', 270, 30, 116, 252.3, 19)], 'accents': [('blue', '#4da3ff', '#0a6cff'), ('indigo', '#8b9bff', '#4f46e5'), ('violet', '#c3a3ff', '#7c3aed'), ('coral', '#ff8f80', '#e5484d'), ('amber', '#ffc53d', '#b45309'), ('lime', '#b8e65a', '#4d7c0f'), ('graphite', '#e4e6ea', '#1f2328'), ('mint', '#5eead4', '#0d9488')]},
     {'repo': 'omarchy-omafile', 'name': 'Omafile', 'platform': 'Omarchy', 'tagline': 'A file manager for the Omarchy shell.', 'color': '#7aa2f7', 'icon': 'icon-omafile.webp', 'decor': 'tiles', 'shot': ('omafile.webp', 212, 66, 290, 190.2, 10)},
-    {'repo': 'omarchy-pigeon', 'name': 'Pigeon', 'platform': 'Omarchy', 'tagline': 'Your ntfy inbox, right in the bar.', 'color': '#f7768e', 'icon': 'icon-pigeon.webp', 'icon_size': 30, 'decor': 'waves', 'shot': ('pigeon.webp', 228, 34, 170, 201.3, 10)},
     {'repo': 'tm-cli', 'name': 'tm-cli', 'platform': 'Linux', 'tagline': 'Traefik and Traefik Manager in one command.', 'color': '#22c55e', 'icon': None, 'decor': 'dots', 'steps': ['Traefik', 'Traefik Manager']},
 ]
 TOOLS = ['SwiftUI', 'Jetpack Compose', 'Astro', 'Qt Quick', 'Docker', 'Traefik', 'Cloudflare', 'Tailscale', 'Linux']
@@ -518,6 +518,16 @@ def tile_decor(kind, color, w, h, t):
         )
     if kind == 'tiles':
         return f'<path d="M202 0V232M0 116H404M303 0V116" fill="none" stroke="{color}" stroke-opacity="0.2"/>'
+    if kind == 'mp':
+        return (
+            f'<radialGradient id="w"><stop offset="0" stop-color="{"#a78bfa" if t is PALETTE["dark"] else "#7c3aed"}" '
+            'stop-opacity="0.22"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>'
+            '<circle cx="40" cy="250" r="170" fill="url(#w)"/>'
+            '<radialGradient id="r" cx="0.75"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/>'
+            f'</radialGradient><mask id="n"><rect width="{w}" height="{h}" fill="url(#r)"/></mask><g class="kr" mask="url(#n)" stroke="{color}" stroke-opacity="0.16">'
+            + ''.join(f'<path d="M0 {y}.5H{w}"/>' for y in range(18, h, 28))
+            + '</g>'
+        )
     if kind == 'waves':
         return ''.join(
             f'<path d="M{-20 + i * 8} {250 - i * 34} C120 {150 - i * 30} 240 {290 - i * 34} 440 {120 - i * 26}" '
@@ -527,7 +537,43 @@ def tile_decor(kind, color, w, h, t):
     return dots(w, h, t)
 
 
-def tile_icon(app):
+ACCENT_STEP = 4
+ACCENT_FADE = 1
+
+
+def accent_keyframes(name, prop, values):
+    period = ACCENT_STEP * len(values)
+    frames = ''.join(
+        f'{100 * ACCENT_STEP * i / period:g}%,{100 * (ACCENT_STEP * (i + 1) - ACCENT_FADE) / period:g}%{{{prop}:{v}}}'
+        for i, v in enumerate(values)
+    )
+    return f'.{name}{{animation:{name} {period}s linear infinite}}@keyframes {name}{{{frames}100%{{{prop}:{values[0]}}}}}'
+
+
+def accent_layer_css(count):
+    period = ACCENT_STEP * count
+    hold = 100 * ACCENT_STEP / period
+    fade = 100 * ACCENT_FADE / period
+    return (
+        f'.al{{animation:al {period}s linear infinite}}.am{{animation:am {period}s linear infinite}}'
+        f'@keyframes al{{0%,{hold:g}%{{opacity:1}}{hold + 0.01:g}%,{100 - fade:g}%{{opacity:0}}100%{{opacity:1}}}}'
+        f'@keyframes am{{0%,{hold - fade:g}%{{opacity:1}}{hold:g}%,{100 - fade:g}%{{opacity:0}}100%{{opacity:1}}}}'
+    )
+
+
+def layered(names, x, y, w, h, clip):
+    count = len(names)
+    out = ''
+    for i, name in enumerate(names):
+        extra = f' clip-path="url(#{clip})"'
+        if i:
+            cls = 'am' if i == count - 1 else 'al'
+            extra += f' class="{cls}" opacity="0" style="animation-delay:-{ACCENT_STEP * (count - i)}s"'
+        out += image(name, x, y, w, h, extra)
+    return out
+
+
+def tile_icon(app, accents):
     out = '<rect x="20" y="20" width="46" height="46" rx="13" fill="#0d1117" stroke="#ffffff22"/>'
     name = app['icon']
     if not name:
@@ -543,28 +589,33 @@ def tile_icon(app):
     radius = 13 if size == 46 else 8
     return out + (
         f'<clipPath id="k"><rect x="{pos}" y="{pos}" width="{size}" height="{size}" rx="{radius}"/></clipPath>'
-        + image(name, pos, pos, size, size, ' clip-path="url(#k)"')
+        + layered([name.format(accent=a) for a in accents], pos, pos, size, size, 'k')
     )
 
 
 def render_app(theme, app, repo):
     t = PALETTE[theme]
-    w, h, color = 404, 232, app['color']
-    accent = shade(color, theme)
-    if theme == 'light' and app.get('color_light'):
-        color = accent = app['color_light']
+    w, h = 404, 232
+    accents = app.get('accents') or [(None, app['color'], app.get('color_light'))]
+    names = [a for a, _, _ in accents]
+    lights = theme == 'light'
+    cols = [lc if lights and lc else dc for _, dc, lc in accents]
+    texts = [lc if lights and lc else shade(dc, theme) for _, dc, lc in accents]
+    tints = [mix(c, '#0a0b0d' if theme == 'dark' else '#ffffff', t['tile_tint']) for c in cols]
+    borders = [mix(c, t['line'], 0.28) for c in cols]
+    color, accent = cols[0], texts[0]
     body = (
-        f'<radialGradient id="g"><stop offset="0" stop-color="{color}" stop-opacity="{t["tile_glow"]}"/>'
-        f'<stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>'
+        f'<radialGradient id="g"><stop class="ka" offset="0" stop-color="{color}" stop-opacity="{t["tile_glow"]}"/>'
+        f'<stop class="ka" offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>'
         '<circle cx="330" cy="130" r="230" fill="url(#g)"/>' + tile_decor(app['decor'], color, w, h, t)
     )
-    if app.get('shot'):
-        name, x, y, iw, ih, r = app['shot']
+    shots = app.get('shot') or []
+    for i, (name, x, y, iw, ih, r) in enumerate(shots if isinstance(shots, list) else [shots]):
         body += (
-            f'<g class="u"><rect x="{x - 5}" y="{y - 5}" width="{iw + 10}" height="{ih + 10}" rx="{r + 5}" '
+            f'<g class="u" style="animation-delay:-{i * 3}s"><rect x="{x - 5}" y="{y - 5}" width="{iw + 10}" height="{ih + 10}" rx="{r + 5}" '
             'fill="#0d1117" stroke="#ffffff22"/>'
-            f'<clipPath id="i"><rect x="{x}" y="{y}" width="{iw}" height="{ih}" rx="{r}"/></clipPath>'
-            + image(name, x, y, iw, ih, ' clip-path="url(#i)"') + '</g>'
+            f'<clipPath id="i{i}"><rect x="{x}" y="{y}" width="{iw}" height="{ih}" rx="{r}"/></clipPath>'
+            + layered([name.format(accent=a) for a in names], x, y, iw, ih, f'i{i}') + '</g>'
         )
     for i, step in enumerate(app.get('steps', [])):
         y = 78 + i * 56
@@ -576,19 +627,19 @@ def render_app(theme, app, repo):
             + txt(265, y + 26.5, step, 'ib', 13, t['ink']) + '</g>'
         )
     body += (
-        tile_icon(app)
-        + txt(20, 97, app['platform'].upper(), 'ib', 10, accent, spacing=1)
+        tile_icon(app, names)
+        + txt(20, 97, app['platform'].upper(), 'ib', 10, accent, spacing=1).replace('<text ', '<text class="kf" ', 1)
         + txt(20, 124, app['name'], 'sg', 21, t['ink'], spacing=-0.4)
     )
     for i, line in enumerate(wrap_px('in', app['tagline'], 13, 168, 2)):
         body += txt(20, 146 + i * 18, line, 'in', 13, t['muted'])
     stars = fmt(repo['stargazerCount'])
-    body += f'<path d="{STAR}" transform="translate(20 199) scale(1.2)" fill="{accent}"/>'
+    body += f'<path class="kf" d="{STAR}" transform="translate(20 199) scale(1.2)" fill="{accent}"/>'
     body += txt(37, 209.5, stars, 'ib', 13, t['ink'])
     label = f'{app["name"]}: {app["tagline"]} {stars} stars'
     release = repo.get('latestRelease')
     if release and release.get('tagName'):
-        tag = release['tagName']
+        tag = re.sub(r'^[a-z]+-', '', release['tagName'])
         if release.get('isPrerelease') or re.match(r'v?0\.', tag):
             tag += ' pre'
         x = 49 + text_w('ib', stars, 13)
@@ -599,8 +650,18 @@ def render_app(theme, app, repo):
         '@keyframes p{0%{opacity:0;transform:scale(.8)}30%{opacity:1}100%{opacity:0;transform:scale(1.2)}}'
         '.u{animation:u 7s ease-in-out infinite}@keyframes u{50%{transform:translateY(-5px)}}'
     )
-    tint = mix(color, '#0a0b0d' if theme == 'dark' else '#ffffff', t['tile_tint'])
-    return panel(w, h, t, label, body, css, tint, mix(color, t['line'], 0.28))
+    if len(accents) > 1:
+        body = f'<rect class="kb" width="{w}" height="{h}" fill="{tints[0]}"/>' + body
+        css += (
+            accent_layer_css(len(accents))
+            + accent_keyframes('ka', 'stop-color', cols)
+            + accent_keyframes('kr', 'stroke', cols)
+            + accent_keyframes('kf', 'fill', texts)
+            + accent_keyframes('kb', 'fill', tints)
+            + accent_keyframes('ks', 'stroke', borders)
+            + 'svg>rect{animation:ks ' + f'{ACCENT_STEP * len(accents)}s linear infinite}}'
+        )
+    return panel(w, h, t, label, body, css, tints[0], borders[0])
 
 
 def smooth_path(pts):
@@ -708,7 +769,7 @@ def render_shipped(theme, releases, now):
         body += (
             f'<rect x="32" y="{y - 7}" width="{18 if i else 34}" height="4" rx="2" fill="{app["color"]}"/>'
             + txt(82, y, app['name'], 'ib', 15, t['ink'])
-            + txt(300, y, fit('sg', rel['tagName'], 15, 120), 'sg', 15, shade(app['color'], theme))
+            + txt(300, y, fit('sg', re.sub(r'^[a-z]+-', '', rel['tagName']), 15, 120), 'sg', 15, shade(app['color'], theme))
             + txt(430, y, app['platform'], 'in', 14, t['muted'])
             + txt(798, y, rel_time(published, now), 'in', 14, t['muted'], 'end')
         )
