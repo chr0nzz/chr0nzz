@@ -27,7 +27,7 @@ APPS = [
     {'repo': 'traefik-manager', 'name': 'Traefik Manager', 'platform': 'Web · Docker', 'tagline': 'The self-hosted UI for Traefik.', 'color': '#24a1de', 'icon': 'icon-tm.webp', 'decor': 'grid', 'shot': ('tm-web.webp', 212, 70, 300, 168.8, 10)},
     {'repo': 'traefik-manager-mobile', 'name': 'TM Mobile', 'platform': 'iOS · Android', 'tagline': 'Traefik Manager, native on your phone.', 'color': '#a371f7', 'icon': 'icon-tm-mobile.webp', 'decor': 'circles', 'shot': ('tm-phone.webp', 250, 34, 122, 264.9, 20)},
     {'repo': 'gatekeeper', 'name': 'GateKeeper', 'platform': 'Web · Docker', 'tagline': 'One sign-in for everything you self-host.', 'color': '#5ee6c4', 'color_light': '#0b7f66', 'icon': 'icon-gatekeeper.svg', 'decor': 'rings', 'shot': ('gatekeeper.webp', 212, 66, 300, 187.5, 10)},
-    {'repo': 'mountpoint', 'name': 'Mountpoint', 'platform': 'iOS · Android', 'tagline': 'Your home server, in your pocket.', 'color': '#4da3ff', 'color_light': '#0a6cff', 'icon': 'mp-icon-{accent}.webp', 'decor': 'mp', 'shot': [('mp-browse-{accent}.webp', 214, 58, 104, 226.3, 17), ('mp-player-{accent}.webp', 270, 30, 116, 252.3, 19)], 'accents': [('blue', '#4da3ff', '#0a6cff'), ('indigo', '#8b9bff', '#4f46e5'), ('violet', '#c3a3ff', '#7c3aed'), ('coral', '#ff8f80', '#e5484d'), ('amber', '#ffc53d', '#b45309'), ('lime', '#b8e65a', '#4d7c0f'), ('graphite', '#e4e6ea', '#1f2328'), ('mint', '#5eead4', '#0d9488')]},
+    {'repo': 'ntfyd', 'name': 'ntfyd', 'platform': 'macOS', 'tagline': 'ntfy, at home on your Mac.', 'color': '#c9cbd1', 'color_light': '#45484f', 'icon': 'icon-ntfyd.webp', 'decor': 'waves', 'shot': ('ntfyd.webp', 212, 66, 300, 183.1, 10)},
     {'repo': 'omarchy-omafile', 'name': 'Omafile', 'platform': 'Omarchy', 'tagline': 'A file manager for the Omarchy shell.', 'color': '#7aa2f7', 'icon': 'icon-omafile.webp', 'decor': 'tiles', 'shot': ('omafile.webp', 212, 66, 290, 190.2, 10)},
     {'repo': 'tm-cli', 'name': 'tm-cli', 'platform': 'Linux', 'tagline': 'Traefik and Traefik Manager in one command.', 'color': '#22c55e', 'icon': None, 'decor': 'dots', 'shot': [('tmcli-review.webp', 212, 26, 280, 138.5, 10), ('tmcli-banner.webp', 232, 88, 160, 136, 10)]},
 ]
@@ -418,7 +418,7 @@ def morph(attr, *vals):
 def render_hero(theme):
     t = PALETTE[theme]
     w, h, cx, cy = 830, 430, 626, 215
-    states = [(166, 352, 32), (360, 236, 14), (330, 312, 14), (360, 226, 16), (166, 352, 32)]
+    states = [(166, 352, 32), (360, 236, 14), (330, 312, 14), (360, 226, 16), (360, 220, 12)]
 
     def frame(pad, fill, extra='', fixed=None):
         vals = [
@@ -453,8 +453,8 @@ def render_hero(theme):
         + txt(cx, cy - 136, 'tm install', 'in', 10, '#8b949e', 'middle')
         + image('tmcli-hero.webp', cx - 165, cy - 124, 330, 280.5)
     )
-    mountpoint = image('mp-hero.webp', cx - 83, cy - 180, 166, 361)
-    glow = morph('stop-color', '#24a1de', GREEN, '#2dd4bf', '#a371f7', '#4da3ff')
+    ntfyd = image('ntfyd-hero.webp', cx - 180, cy - 110, 360, 219.6)
+    glow = morph('stop-color', '#24a1de', GREEN, '#2dd4bf', '#a371f7', '#c9cbd1')
     body = (
         f'<radialGradient id="g"><stop offset="0" stop-color="#24a1de" stop-opacity="{t["glow"]}">{glow}</stop>'
         f'<stop offset="1" stop-color="#24a1de" stop-opacity="0">{glow}</stop></radialGradient>'
@@ -480,7 +480,7 @@ def render_hero(theme):
         '<g class="mv">' + frame(8, t['frame'], 'stroke="#ffffff22"')
         + '<clipPath id="s">' + frame(0, '#000') + '</clipPath><g clip-path="url(#s)">' + frame(0, '#0d1117')
     )
-    shots = (phone, browser, terminal, desktop, mountpoint)
+    shots = (phone, browser, terminal, desktop, ntfyd)
     for i, shot in enumerate(shots):
         vals = [1 if j == i else 0 for j in range(len(shots))]
         body += f'<g opacity="{vals[0]}">{morph("opacity", *vals)}{shot}</g>'
